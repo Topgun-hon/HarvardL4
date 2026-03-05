@@ -101,7 +101,9 @@ class NimAI():
         Return the Q-value for the state `state` and the action `action`.
         If no Q-value exists yet in `self.q`, return 0.
         """
-        raise NotImplementedError
+        # Convert state to tuple so it can be used as a key
+        state = tuple(state)
+        return self.q.get((state, action), 0)
 
     def update_q_value(self, state, action, old_q, reward, future_rewards):
         """
@@ -118,7 +120,11 @@ class NimAI():
         `alpha` is the learning rate, and `new value estimate`
         is the sum of the current reward and estimated future rewards.
         """
-        raise NotImplementedError
+        state = tuple(state)
+        # New value estimate
+        new_q = reward + future_rewards
+        # Q-learning formula
+        self.q[(state, action)] = old_q + self.alpha * (new_q - old_q)
 
     def best_future_reward(self, state):
         """
@@ -130,7 +136,12 @@ class NimAI():
         Q-value in `self.q`. If there are no available actions in
         `state`, return 0.
         """
-        raise NotImplementedError
+        actions = Nim.available_actions(state)
+        if not actions:
+            return 0
+        # Get Q-values for all actions, default 0
+        q_values = [self.get_q_value(state, action) for action in actions]
+        return max(q_values)
 
     def choose_action(self, state, epsilon=True):
         """
@@ -147,7 +158,20 @@ class NimAI():
         If multiple actions have the same Q-value, any of those
         options is an acceptable return value.
         """
-        raise NotImplementedError
+        actions = list(Nim.available_actions(state))
+        if not actions:
+            return None
+
+        # Explore
+        if epsilon and random.random() < self.epsilon:
+            return random.choice(actions)
+
+        # Exploit: pick action with highest Q-value
+        q_values = [(self.get_q_value(state, action), action) for action in actions]
+        max_q = max(q_values, key=lambda x: x[0])[0]
+        # Handle ties: multiple actions with same max Q-value
+        best_actions = [action for q, action in q_values if q == max_q]
+        return random.choice(best_actions)
 
 
 def train(n):
